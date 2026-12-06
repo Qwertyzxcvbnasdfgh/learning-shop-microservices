@@ -1,4 +1,4 @@
-﻿# STATE — 2026-11-18
+# STATE — 2026-11-18
 
 Текущая задача: FastAPI + PostgreSQL + Docker + Jenkins + Minikube + Ansible.
 Модернизация НЕ завершена: единственный оставшийся обязательный блок — успешный
@@ -65,3 +65,20 @@ docker compose -f compose.jenkins.yaml --env-file .local/jenkins.env up -d --no-
 docker compose -f compose.jenkins.yaml --env-file .local/jenkins.env stop --timeout 30
 & $Minikube stop -p $Profile
 ```
+
+## Текущая задача: GitHub Actions и подготовка публичной публикации — 2026-12-06
+
+Jenkins/Minikube/Ansible и связанные файлы не менялись. Добавлены общий scripts/smoke.py, scripts/up.ps1 с проверками Docker/стендов/порта/памяти, GitHub Actions workflow, monitoring healthchecks, smoke unit tests, README и игнорирование локальных секретов/дампов. E2E и concurrency helper генерируют тестовые пароли в runtime.
+
+Фактически проверено:
+- pytest: 23 passed, 1 существующее предупреждение Starlette TestClient/httpx.
+- Новый smoke unit-набор: 2 passed; offline smoke получил понятный timeout и exit code 1.
+- pip check чист; ci/guard_migrations.py подтвердил checksums.
+- Docker Compose merged config валиден; workflow YAML разобран, triggers/permissions/concurrency/cleanup проверены.
+- Docker build прошёл: learning-shop:public-ci-check.
+- Сканированы 90 файлов рабочего дерева и 109 достижимых Git объектов: совпадений паттернов для приватных ключей, известных provider tokens/JWT, kubeconfig credential fields, static DB credential URLs, дампов БД и literal secrets нет. .env.example содержит только generate-local-value; .env игнорируется.
+- Minikube profile learning-shop-minikube отсутствует; запущенных контейнеров магазина/Jenkins/Minikube нет; порт 18080 свободен; Docker Engine 29.8.1 доступен.
+
+Блокировка полного compose-up и реального scripts/smoke.py: свободная RAM замерена 2.06 GiB, scripts/up.ps1 корректно отказался стартовать при пороге 3 GiB. Полный интеграционный smoke и GitHub Actions не выполнялись. Для Compose-прогона освободить RAM до 3 GiB или более; Minikube/Jenkins останавливать не требуется по текущей проверке. На 8080 слушает посторонний процесс, проект его не использует.
+
+Первый логический коммит создан локально: 97c4463 (CI, smoke, startup и связанные тесты). Документация и hygiene готовятся отдельным вторым коммитом. Осталось: после освобождения RAM выполнить scripts/up.ps1 и scripts/smoke.py; пользователь создаёт пустой GitHub repo и сам инициирует push после отдельного сообщения push. Зелёный GitHub Actions пока не подтверждён.
