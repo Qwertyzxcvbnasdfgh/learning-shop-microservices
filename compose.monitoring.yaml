@@ -1,0 +1,24 @@
+services:
+  prometheus:
+    image: prom/prometheus:v3.3.0
+    mem_limit: 192m
+    profiles: [monitoring]
+    volumes: ["./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    image: grafana/grafana:11.6.0
+    mem_limit: 192m
+    profiles: [monitoring]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${ADMIN_KEY:?Run scripts/init-env.ps1}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./infra/grafana:/etc/grafana/provisioning:ro
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  grafana-data:

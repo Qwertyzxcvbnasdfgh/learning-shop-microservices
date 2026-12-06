@@ -1,0 +1,104 @@
+name: learning-shop
+x-service: &service
+  build: .
+  image: learning-shop:local
+  restart: "on-failure:3"
+  mem_limit: 192m
+  cpus: 1.0
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=5)"]
+    interval: 20s
+    timeout: 10s
+    retries: 6
+    start_period: 20s
+x-env: &env
+  INTERNAL_KEY: ${INTERNAL_KEY:?Run scripts/init-env.ps1}
+  ADMIN_KEY: ${ADMIN_KEY:?Run scripts/init-env.ps1}
+  USERS_URL: http://users:8000
+  CATALOG_URL: http://catalog:8000
+  ORDERS_URL: http://orders:8000
+  PAYMENTS_URL: http://payments:8000
+  AMQP_URL: amqp://shop:${RABBIT_PASSWORD:?Run scripts/init-env.ps1}@rabbit:5672/%2F
+services:
+  users:
+    <<: *service
+    environment:
+      <<: *env
+      SERVICE: users
+      DATABASE_URL: sqlite:////data/users.db
+    volumes: [users-data:/data]
+  catalog:
+    <<: *service
+    environment:
+      <<: *env
+      SERVICE: catalog
+      DATABASE_URL: sqlite:////data/catalog.db
+    volumes: [catalog-data:/data]
+  orders:
+    <<: *service
+    environment:
+      <<: *env
+      SERVICE: orders
+      DATABASE_URL: sqlite:////data/orders.db
+    volumes: [orders-data:/data]
+  payments:
+    <<: *service
+    environment:
+      <<: *env
+      SERVICE: payments
+      DATABASE_URL: sqlite:////data/payments.db
+    volumes: [payments-data:/data]
+  gateway:
+    <<: *service
+    environment:
+      <<: *env
+      SERVICE: gateway
+    ports: ["127.0.0.1:${SHOP_PORT:-18080}:8000"]
+    depends_on:
+      users: {condition: service_healthy}
+      catalog: {condition: service_healthy}
+      orders: {condition: service_healthy}
+      payments: {condition: service_healthy}
+  rabbit:
+    image: rabbitmq:4.0-alpine
+    mem_limit: 256m
+    environment:
+      RABBITMQ_DEFAULT_USER: shop
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?Run scripts/init-env.ps1}
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "+S 2:2 +A 4"
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  payment-relay:
+    <<: *service
+    command: ["python", "-m", "shop.worker"]
+    healthcheck: {disable: true}
+    environment:
+      <<: *env
+      SERVICE: payments
+      DATABASE_URL: sqlite:////data/payments.db
+    volumes: [payments-data:/data]
+    depends_on:
+      payments: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+  order-consumer:
+    <<: *service
+    command: ["python", "-m", "shop.worker"]
+    healthcheck: {disable: true}
+    environment:
+      <<: *env
+      SERVICE: orders
+      DATABASE_URL: sqlite:////data/orders.db
+    volumes: [orders-data:/data]
+    depends_on:
+      orders: {condition: service_healthy}
+      rabbit: {condition: service_healthy}
+volumes:
+  users-data:
+  catalog-data:
+  orders-data:
+  payments-data:
+  rabbit-data:

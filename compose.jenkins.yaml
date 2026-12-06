@@ -1,0 +1,58 @@
+name: learning-shop-ci
+services:
+  jenkins:
+    build:
+      context: .
+      dockerfile: infra/jenkins/Dockerfile
+    image: learning-shop-jenkins:local
+    mem_limit: 768m
+    cpus: 1
+    environment:
+      JAVA_OPTS: -Xms128m -Xmx512m -Djenkins.install.runSetupWizard=false
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Run scripts/prepare-ci.py}
+    ports: ["127.0.0.1:18081:8080"]
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - ./.local/jenkins-shared:/run/bootstrap
+      - ./Jenkinsfile:/bootstrap/Jenkinsfile:ro
+    networks: [ci]
+  agent:
+    image: learning-shop-automation:local
+    mem_limit: 640m
+    cpus: 2
+    environment:
+      DOCKER_HOST: tcp://build-proxy:2375
+      DOCKER_BUILDKIT: '0'
+      KUBECONFIG: /run/ci/kubeconfig
+      HOME: /home/automation
+    env_file: [./.local/ci/runtime.env]
+    volumes:
+      - ./.local/git/learning-shop.git:/source:ro
+      - ./.local/ci:/run/ci:ro
+      - ./.local/jenkins-shared:/run/bootstrap:ro
+      - agent-work:/home/automation/agent
+    command:
+      - sh
+      - -ec
+      - |
+        until test -s /run/bootstrap/agent-secret; do sleep 2; done
+        until curl -fsS http://jenkins:8080/jnlpJars/agent.jar -o /tmp/agent.jar; do sleep 2; done
+        exec java -Xmx192m -jar /tmp/agent.jar -url http://jenkins:8080 -name shop-ci -secret @/run/bootstrap/agent-secret -webSocket -workDir /home/automation/agent
+    networks: [ci, minikube]
+  build-proxy:
+    build:
+      context: .
+      dockerfile: infra/build-proxy/Dockerfile
+    image: learning-shop-build-proxy:local
+    mem_limit: 192m
+    volumes: [/var/run/docker.sock:/var/run/docker.sock]
+    networks: [ci]
+    # Only this trusted broker has the socket; controller/agent cannot invoke generic Docker APIs.
+networks:
+  ci:
+  minikube:
+    external: true
+    name: ${MINIKUBE_NETWORK:-learning-shop-minikube}
+volumes:
+  jenkins-home:
+  agent-work:

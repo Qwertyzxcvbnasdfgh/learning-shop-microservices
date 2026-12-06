@@ -1,0 +1,51 @@
+---
+- name: Deploy only stateless learning-shop applications
+  hosts: localhost
+  gather_facts: false
+  vars:
+    namespace: learning-shop
+    workspace: "{{ lookup('env', 'WORKSPACE') | default('/workspace', true) }}"
+    app_image: "{{ lookup('env', 'SHOP_IMAGE') | default('learning-shop:k8s-secure', true) }}"
+  tasks:
+    - name: Require kubeconfig and a project-scoped image
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'KUBECONFIG') | length > 0
+          - app_image is match('^learning-shop(?:-ci)?:[a-zA-Z0-9_.-]+$')
+    - name: Check existing infrastructure services
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Service
+        namespace: "{{ namespace }}"
+      register: services
+    - name: Verify PostgreSQL and RabbitMQ are provisioned
+      ansible.builtin.assert:
+        that:
+          - "'postgres' in (services.resources | map(attribute='metadata.name') | list)"
+          - "'rabbit' in (services.resources | map(attribute='metadata.name') | list)"
+    - name: Load versioned application contracts
+      ansible.builtin.set_fact:
+        deployments: "{{ (lookup('file', workspace + '/k8s/application.json') | from_json)['items'] }}"
+    - name: Apply each deployment using the requested immutable build tag
+      kubernetes.core.k8s:
+        state: present
+        namespace: "{{ namespace }}"
+        definition: "{{ item | combine({'spec': {'template': {'spec': {'containers': item.spec.template.spec.containers | map('combine', {'image': app_image}) | list, 'initContainers': item.spec.template.spec.get('initContainers', []) | map('combine', {'image': app_image}) | list}}}}, recursive=True) }}"
+        wait: true
+        wait_timeout: 240
+      loop: "{{ deployments }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"
+    - name: Verify every application is available
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        namespace: "{{ namespace }}"
+      register: deployed
+    - name: Check ready replica counts
+      ansible.builtin.assert:
+        that:
+          - item.status.readyReplicas | default(0) == item.spec.replicas
+      loop: "{{ deployed.resources }}"
+      loop_control:
+        label: "{{ item.metadata.name }}"

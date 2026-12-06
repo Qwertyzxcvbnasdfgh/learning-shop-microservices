@@ -1,0 +1,19 @@
+---
+- name: Validate container control node without modifying the system
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Check Python runtime
+      ansible.builtin.command: /usr/local/bin/python --version
+      changed_when: false
+    - name: Check kubectl runtime
+      ansible.builtin.command: kubectl version --client -o json
+      changed_when: false
+    - name: Verify application manifests exist
+      ansible.builtin.stat:
+        path: /workspace/k8s/application.json
+      register: manifest
+    - name: Require project contracts
+      ansible.builtin.assert:
+        that:
+          - manifest.stat.exists

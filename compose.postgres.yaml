@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    mem_limit: 256m
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40"]
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run scripts/init-env.ps1}
+      USERS_DB_PASSWORD: ${USERS_DB_PASSWORD:?Run scripts/init-env.ps1}
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Run scripts/init-env.ps1}
+      ORDERS_DB_PASSWORD: ${ORDERS_DB_PASSWORD:?Run scripts/init-env.ps1}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:?Run scripts/init-env.ps1}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/init-databases.sql:/docker-entrypoint-initdb.d/01-shop.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  users:
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn shop.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://users:${USERS_DB_PASSWORD}@postgres/users
+      AUTO_CREATE: '0'
+    depends_on:
+      postgres: {condition: service_healthy}
+  catalog:
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn shop.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://catalog:${CATALOG_DB_PASSWORD}@postgres/catalog
+      AUTO_CREATE: '0'
+    depends_on:
+      postgres: {condition: service_healthy}
+  orders:
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn shop.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://orders:${ORDERS_DB_PASSWORD}@postgres/orders
+      AUTO_CREATE: '0'
+    depends_on:
+      postgres: {condition: service_healthy}
+  payments:
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn shop.app:create_app --factory --host 0.0.0.0 --port 8000"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://payments:${PAYMENTS_DB_PASSWORD}@postgres/payments
+      AUTO_CREATE: '0'
+    depends_on:
+      postgres: {condition: service_healthy}
+  payment-relay:
+    environment:
+      DATABASE_URL: postgresql+psycopg://payments:${PAYMENTS_DB_PASSWORD}@postgres/payments
+      AUTO_CREATE: '0'
+  order-consumer:
+    environment:
+      DATABASE_URL: postgresql+psycopg://orders:${ORDERS_DB_PASSWORD}@postgres/orders
+      AUTO_CREATE: '0'
+volumes:
+  postgres-data:

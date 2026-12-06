@@ -1,0 +1,494 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "shop-config",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "data": {
+        "AUTO_CREATE": "0",
+        "USERS_URL": "http://users:8000",
+        "CATALOG_URL": "http://catalog:8000",
+        "ORDERS_URL": "http://orders:8000",
+        "PAYMENTS_URL": "http://payments:8000"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ConfigMap",
+      "metadata": {
+        "name": "postgres-init",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "data": {
+        "01-shop.sql": "-- Executed only for a new volume. Password comes from the existing POSTGRES_PASSWORD.\n\\getenv users_password USERS_DB_PASSWORD\n\\getenv catalog_password CATALOG_DB_PASSWORD\n\\getenv orders_password ORDERS_DB_PASSWORD\n\\getenv payments_password PAYMENTS_DB_PASSWORD\nCREATE ROLE users LOGIN PASSWORD :'users_password';\nCREATE ROLE catalog LOGIN PASSWORD :'catalog_password';\nCREATE ROLE orders LOGIN PASSWORD :'orders_password';\nCREATE ROLE payments LOGIN PASSWORD :'payments_password';\nCREATE DATABASE users OWNER users;\nCREATE DATABASE catalog OWNER catalog;\nCREATE DATABASE orders OWNER orders;\nCREATE DATABASE payments OWNER payments;\nREVOKE CONNECT ON DATABASE users FROM PUBLIC;\nREVOKE CONNECT ON DATABASE catalog FROM PUBLIC;\nREVOKE CONNECT ON DATABASE orders FROM PUBLIC;\nREVOKE CONNECT ON DATABASE payments FROM PUBLIC;\nGRANT CONNECT ON DATABASE users TO users;\nGRANT CONNECT ON DATABASE catalog TO catalog;\nGRANT CONNECT ON DATABASE orders TO orders;\nGRANT CONNECT ON DATABASE payments TO payments;\n"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "users",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "users"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 8000,
+            "targetPort": 8000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "catalog",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "catalog"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 8000,
+            "targetPort": 8000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "orders",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "orders"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 8000,
+            "targetPort": 8000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "payments",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "payments"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 8000,
+            "targetPort": 8000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "gateway",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "gateway"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 8000,
+            "targetPort": 8000
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "postgres",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "postgres"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 5432,
+            "targetPort": 5432
+          }
+        ],
+        "clusterIP": "None"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "rabbit",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "selector": {
+          "app": "rabbit"
+        },
+        "ports": [
+          {
+            "name": "tcp",
+            "port": 5672,
+            "targetPort": 5672
+          }
+        ],
+        "clusterIP": "None"
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "StatefulSet",
+      "metadata": {
+        "name": "postgres",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "replicas": 1,
+        "serviceName": "postgres",
+        "selector": {
+          "matchLabels": {
+            "app": "postgres"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "postgres"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 70,
+              "runAsGroup": 70,
+              "fsGroup": 70,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "containers": [
+              {
+                "name": "postgres",
+                "image": "postgres:17-alpine",
+                "ports": [
+                  {
+                    "containerPort": 5432
+                  }
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "shop-postgres"
+                    }
+                  }
+                ],
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "160Mi"
+                  },
+                  "limits": {
+                    "cpu": "1",
+                    "memory": "320Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/postgresql/data"
+                  },
+                  {
+                    "name": "init",
+                    "mountPath": "/docker-entrypoint-initdb.d",
+                    "readOnly": true
+                  }
+                ],
+                "args": [
+                  "-c",
+                  "shared_buffers=32MB",
+                  "-c",
+                  "max_connections=40"
+                ],
+                "env": [
+                  {
+                    "name": "PGDATA",
+                    "value": "/var/lib/postgresql/data/pgdata"
+                  }
+                ],
+                "startupProbe": {
+                  "exec": {
+                    "command": [
+                      "pg_isready",
+                      "-U",
+                      "postgres"
+                    ]
+                  },
+                  "timeoutSeconds": 5,
+                  "periodSeconds": 10,
+                  "failureThreshold": 24
+                },
+                "readinessProbe": {
+                  "exec": {
+                    "command": [
+                      "pg_isready",
+                      "-U",
+                      "postgres"
+                    ]
+                  },
+                  "timeoutSeconds": 5,
+                  "periodSeconds": 10
+                },
+                "livenessProbe": {
+                  "exec": {
+                    "command": [
+                      "pg_isready",
+                      "-U",
+                      "postgres"
+                    ]
+                  },
+                  "timeoutSeconds": 5,
+                  "periodSeconds": 10,
+                  "failureThreshold": 6
+                }
+              }
+            ],
+            "terminationGracePeriodSeconds": 60,
+            "volumes": [
+              {
+                "name": "init",
+                "configMap": {
+                  "name": "postgres-init"
+                }
+              }
+            ]
+          }
+        },
+        "volumeClaimTemplates": [
+          {
+            "metadata": {
+              "name": "data"
+            },
+            "spec": {
+              "accessModes": [
+                "ReadWriteOnce"
+              ],
+              "resources": {
+                "requests": {
+                  "storage": "2Gi"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "StatefulSet",
+      "metadata": {
+        "name": "rabbit",
+        "namespace": "learning-shop",
+        "labels": {
+          "app.kubernetes.io/part-of": "learning-shop"
+        }
+      },
+      "spec": {
+        "replicas": 1,
+        "serviceName": "rabbit",
+        "selector": {
+          "matchLabels": {
+            "app": "rabbit"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "rabbit"
+            }
+          },
+          "spec": {
+            "automountServiceAccountToken": false,
+            "securityContext": {
+              "runAsNonRoot": true,
+              "runAsUser": 100,
+              "runAsGroup": 100,
+              "fsGroup": 100,
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "containers": [
+              {
+                "name": "rabbit",
+                "image": "rabbitmq:4.0-alpine",
+                "ports": [
+                  {
+                    "containerPort": 5672
+                  }
+                ],
+                "envFrom": [
+                  {
+                    "secretRef": {
+                      "name": "shop-rabbit"
+                    }
+                  }
+                ],
+                "securityContext": {
+                  "allowPrivilegeEscalation": false,
+                  "readOnlyRootFilesystem": false,
+                  "capabilities": {
+                    "drop": [
+                      "ALL"
+                    ]
+                  }
+                },
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "160Mi"
+                  },
+                  "limits": {
+                    "cpu": "1",
+                    "memory": "320Mi"
+                  }
+                },
+                "volumeMounts": [
+                  {
+                    "name": "data",
+                    "mountPath": "/var/lib/rabbitmq"
+                  }
+                ],
+                "env": [
+                  {
+                    "name": "RABBITMQ_NODENAME",
+                    "value": "rabbit@rabbit-0"
+                  },
+                  {
+                    "name": "RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS",
+                    "value": "+S 2:2 +A 4"
+                  }
+                ],
+                "startupProbe": {
+                  "tcpSocket": {
+                    "port": 5672
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 10,
+                  "failureThreshold": 24
+                },
+                "readinessProbe": {
+                  "tcpSocket": {
+                    "port": 5672
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 10
+                },
+                "livenessProbe": {
+                  "tcpSocket": {
+                    "port": 5672
+                  },
+                  "timeoutSeconds": 3,
+                  "periodSeconds": 10,
+                  "failureThreshold": 6
+                }
+              }
+            ],
+            "terminationGracePeriodSeconds": 60
+          }
+        },
+        "volumeClaimTemplates": [
+          {
+            "metadata": {
+              "name": "data"
+            },
+            "spec": {
+              "accessModes": [
+                "ReadWriteOnce"
+              ],
+              "resources": {
+                "requests": {
+                  "storage": "2Gi"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

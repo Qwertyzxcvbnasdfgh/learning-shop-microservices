@@ -1,0 +1,14 @@
+.git
+.venv*
+__pycache__
+.pytest_cache
+*.db
+.env*
+debug.log
+tests
+docs
+artifacts
+.local
+.tools
+backups
+.ci-venv
