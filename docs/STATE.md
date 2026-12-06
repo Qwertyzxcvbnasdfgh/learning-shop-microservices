@@ -76,9 +76,9 @@ Jenkins/Minikube/Ansible и связанные файлы не менялись.
 - pip check чист; ci/guard_migrations.py подтвердил checksums.
 - Docker Compose merged config валиден; workflow YAML разобран, triggers/permissions/concurrency/cleanup проверены.
 - Docker build прошёл: learning-shop:public-ci-check.
-- Сканированы 90 файлов рабочего дерева и 109 достижимых Git объектов: совпадений паттернов для приватных ключей, известных provider tokens/JWT, kubeconfig credential fields, static DB credential URLs, дампов БД и literal secrets нет. .env.example содержит только generate-local-value; .env игнорируется.
+- Сканированы 90 файлов рабочего дерева и 129 достижимых Git объектов: совпадений паттернов для приватных ключей, известных provider tokens/JWT, kubeconfig credential fields, static DB credential URLs, дампов БД и literal secrets нет. .env.example содержит только generate-local-value; .env игнорируется.
 - Minikube profile learning-shop-minikube отсутствует; запущенных контейнеров магазина/Jenkins/Minikube нет; порт 18080 свободен; Docker Engine 29.8.1 доступен.
 
 Блокировка полного compose-up и реального scripts/smoke.py: свободная RAM замерена 2.06 GiB, scripts/up.ps1 корректно отказался стартовать при пороге 3 GiB. Полный интеграционный smoke и GitHub Actions не выполнялись. Для Compose-прогона освободить RAM до 3 GiB или более; Minikube/Jenkins останавливать не требуется по текущей проверке. На 8080 слушает посторонний процесс, проект его не использует.
 
-Первый логический коммит создан локально: 97c4463 (CI, smoke, startup и связанные тесты). Документация и hygiene готовятся отдельным вторым коммитом. Осталось: после освобождения RAM выполнить scripts/up.ps1 и scripts/smoke.py; пользователь создаёт пустой GitHub repo и сам инициирует push после отдельного сообщения push. Зелёный GitHub Actions пока не подтверждён.
+Локально созданы два логических коммита: 97c4463 (CI/smoke) и 20bb095 (документация/public hygiene). После них повторный скан охватил 90 tracked files и 129 достижимых Git objects; совпадений нет. Осталось: после освобождения RAM выполнить scripts/up.ps1 и scripts/smoke.py; пользователь создаёт пустой GitHub repo и сам инициирует push после отдельного сообщения push. Зелёный GitHub Actions пока не подтверждён.
