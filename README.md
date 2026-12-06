@@ -2,7 +2,7 @@
 
 > **Учебный проект, не production.** Оплата только имитируется; настоящие карты и платежные API не используются. Для локальной работы применяются демонстрационные секреты из .env, не предназначенные для production.
 
-![GitHub Actions](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)
+![GitHub Actions](https://github.com/Qwertyzxcvbnasdfgh/learning-shop-microservices/actions/workflows/ci.yml/badge.svg)
 
 Учебный monorepo: FastAPI API Gateway, сервисы Users/Catalog/Orders/Payments, SQLite в Compose-варианте, RabbitMQ с outbox/workers и Prometheus/Grafana. Отдельный сохранённый локальный стенд содержит PostgreSQL, Jenkins, Minikube и Ansible.
 
