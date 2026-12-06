@@ -1,6 +1,7 @@
 """Real HTTP purchase; run against monolith or Gateway, never against real payments."""
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from uuid import uuid4
@@ -24,7 +25,7 @@ def purchase(base='http://127.0.0.1:8000', wait=True):
             return r.json()
 
         email = f'student-{uuid4().hex[:12]}@example.test'
-        credentials = {'email': email, 'password': 'Local-training-12345'}
+        credentials = {'email': email, 'password': secrets.token_urlsafe(18)}
         user = call('POST', '/users', json=credentials)
         token = call('POST', '/auth/token', json=credentials)['access_token']
         c.headers['Authorization'] = 'Bearer ' + token

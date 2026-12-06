@@ -1,5 +1,6 @@
 """Real HTTP race checks for PostgreSQL mode (do not use SQLite for this acceptance)."""
 import os
+import secrets
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from e2e import env_file
 
 base = os.getenv('SHOP_URL', 'http://127.0.0.1:18080')
 with httpx.Client(base_url=base, timeout=15, trust_env=False) as c:
-    data = {'email': f'race-{uuid4().hex[:12]}@example.test', 'password': 'Local-training-12345'}
+    data = {'email': f'race-{uuid4().hex[:12]}@example.test', 'password': secrets.token_urlsafe(18)}
     assert c.post('/users', json=data).status_code == 201
     token = c.post('/auth/token', json=data).json()['access_token']
     headers = {'Authorization': 'Bearer ' + token}
